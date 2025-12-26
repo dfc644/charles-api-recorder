@@ -1,0 +1,234 @@
+﻿<template>
+  <div class="app">
+    <el-container>
+      <el-header style="background-color: #409eff; color: white; line-height: 60px;">
+        <h1 style="margin: 0; font-size: 18px;">🚀 Charles API录制器 (Windows版)</h1>
+      </el-header>
+      
+      <el-container>
+        <el-aside width="350px" style="background-color: #f5f5f5; padding: 20px;">
+          <el-card>
+            <template #header>
+              <span>📁 上传HAR文件</span>
+            </template>
+            
+            <el-upload
+              class="upload-demo"
+              drag
+              :auto-upload="false"
+              :on-change="handleFileChange"
+              :show-file-list="false"
+              accept=".har"
+            >
+              <el-icon class="el-icon--upload"><upload-filled /></el-icon>
+              <div class="el-upload__text">
+                拖拽HAR文件到此处，或<em>点击上传</em>
+              </div>
+              <template #tip>
+                <div class="el-upload__tip">支持.har格式文件，最大50MB</div>
+              </template>
+            </el-upload>
+            
+            <div v-if="selectedFile" style="margin-top: 15px;">
+              <el-text type="success">已选择: {{ selectedFile.name }}</el-text>
+            </div>
+            
+            <el-button 
+              @click="processFile" 
+              type="primary" 
+              :loading="processing"
+              :disabled="!selectedFile"
+              style="width: 100%; margin-top: 15px;"
+            >
+              {{ processing ? '处理中...' : '开始转换' }}
+            </el-button>
+          </el-card>
+          
+          <el-card style="margin-top: 15px;">
+            <template #header>
+              <span>💡 使用提示</span>
+            </template>
+            <ul style="margin: 0; padding-left: 20px; font-size: 13px;">
+              <li>优化Windows环境</li>
+              <li>自动处理编码问题</li>
+              <li>包含SSL设置</li>
+            </ul>
+          </el-card>
+        </el-aside>
+        
+        <el-main>
+          <div v-if="processing" v-loading="true" style="height: 400px; display: flex; align-items: center; justify-content: center;">
+            <div style="text-align: center;">
+              <h3>正在处理HAR文件...</h3>
+              <el-progress :percentage="processingProgress"></el-progress>
+            </div>
+          </div>
+          
+          <div v-else-if="result">
+            <el-tabs v-model="activeTab" type="card">
+              <el-tab-pane label="📊 概览" name="summary">
+                <el-row :gutter="20">
+                  <el-col :span="6">
+                    <el-statistic title="请求总数" :value="result.summary.total_requests" suffix="个" />
+                  </el-col>
+                  <el-col :span="6">
+                    <el-statistic title="域名数量" :value="result.summary.base_urls.length" suffix="个" />
+                  </el-col>
+                  <el-col :span="6">
+                    <el-statistic title="HTTP方法" :value="result.summary.methods.length" suffix="种" />
+                  </el-col>
+                  <el-col :span="6">
+                    <el-statistic title="平台" :value="result.summary.platform" />
+                  </el-col>
+                </el-row>
+              </el-tab-pane>
+              
+              <el-tab-pane label="💻 代码" name="code">
+                <div style="margin-bottom: 15px;">
+                  <el-space>
+                    <el-button @click="copyCode" type="success" size="small">复制代码</el-button>
+                    <el-button @click="downloadCode" type="primary" size="small">下载文件</el-button>
+                  </el-space>
+                </div>
+                
+                <el-input
+                  v-model="result.code"
+                  type="textarea"
+                  :rows="20"
+                  readonly
+                  style="font-family: consolas, monospace; font-size: 12px;"
+                />
+              </el-tab-pane>
+              
+              <el-tab-pane label="📋 请求列表" name="requests">
+                <el-table :data="result.requests" stripe style="width: 100%">
+                  <el-table-column prop="index" label="#" width="60" />
+                  <el-table-column prop="method" label="方法" width="80">
+                    <template #default="scope">
+                      <el-tag size="small">{{ scope.row.method }}</el-tag>
+                    </template>
+                  </el-table-column>
+                  <el-table-column prop="url" label="URL" show-overflow-tooltip />
+                  <el-table-column prop="status_code" label="状态码" width="80" />
+                </el-table>
+              </el-tab-pane>
+            </el-tabs>
+          </div>
+          
+          <el-empty v-else description="请上传HAR文件开始转换" />
+        </el-main>
+      </el-container>
+    </el-container>
+  </div>
+</template>
+
+<script setup>
+import { ref, onMounted } from 'vue'
+import axios from 'axios'
+import { ElMessage } from 'element-plus'
+import { UploadFilled } from '@element-plus/icons-vue'
+
+const selectedFile = ref(null)
+const processing = ref(false)
+const processingProgress = ref(0)
+const result = ref(null)
+const activeTab = ref('summary')
+
+onMounted(async () => {
+  try {
+    await axios.get('/api/health', { timeout: 3000 })
+    ElMessage.success('后端连接正常')
+  } catch {
+    ElMessage.warning('后端服务未连接，请检查是否启动')
+  }
+})
+
+const handleFileChange = (uploadFile) => {
+  if (!uploadFile.name.toLowerCase().endsWith('.har')) {
+    ElMessage.error('请选择.har格式文件')
+    return
+  }
+  
+  selectedFile.value = uploadFile.raw
+  result.value = null
+  ElMessage.success(`文件已选择: ${uploadFile.name}`)
+}
+
+const processFile = async () => {
+  if (!selectedFile.value) return
+  
+  processing.value = true
+  processingProgress.value = 0
+  
+  const interval = setInterval(() => {
+    if (processingProgress.value < 90) {
+      processingProgress.value += Math.random() * 15
+    }
+  }, 300)
+  
+  try {
+    const formData = new FormData()
+    formData.append('file', selectedFile.value)
+    formData.append('config', JSON.stringify({ platform: 'windows' }))
+    
+    const response = await axios.post('/api/process-har', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 60000
+    })
+    
+    processingProgress.value = 100
+    result.value = response.data
+    activeTab.value = 'summary'
+    
+    ElMessage.success(`处理完成！生成${response.data.summary.total_requests}个测试`)
+    
+  } catch (error) {
+    ElMessage.error('处理失败: ' + (error.response?.data?.detail || error.message))
+  } finally {
+    clearInterval(interval)
+    processing.value = false
+    processingProgress.value = 0
+  }
+}
+
+const copyCode = async () => {
+  try {
+    await navigator.clipboard.writeText(result.value.code)
+    ElMessage.success('已复制到剪贴板')
+  } catch {
+    ElMessage.error('复制失败，请手动复制')
+  }
+}
+
+const downloadCode = () => {
+  const date = new Date().toISOString().slice(0, 10).replace(/-/g, '')
+  const filename = `charles_test_${date}.py`
+  
+  const blob = new Blob([result.value.code], { type: 'text/plain' })
+  const url = URL.createObjectURL(blob)
+  
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  a.click()
+  
+  URL.revokeObjectURL(url)
+  ElMessage.success(`已下载: ${filename}`)
+}
+</script>
+
+<style scoped>
+.app {
+  height: 100vh;
+  font-family: 'Microsoft YaHei', sans-serif;
+}
+
+.upload-demo {
+  margin-bottom: 15px;
+}
+
+.el-upload__tip {
+  color: #999;
+  font-size: 12px;
+}
+</style>
