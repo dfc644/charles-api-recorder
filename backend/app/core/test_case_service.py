@@ -9,6 +9,18 @@ from app.core.har_parser import HarParser
 
 class TestCaseService:
     """测试用例服务"""
+
+    @staticmethod
+    def _normalize_tags_to_db(tags: Optional[object]) -> Optional[str]:
+        """将 tags 统一转换为数据库存储格式（逗号分隔字符串）"""
+        if tags is None:
+            return None
+        if isinstance(tags, str):
+            return tags
+        if isinstance(tags, list):
+            parts = [str(x).strip() for x in tags if str(x).strip()]
+            return ",".join(parts) if parts else None
+        return str(tags)
     
     @staticmethod
     def get_test_cases(db: Session, skip: int = 0, limit: int = 100, tags: Optional[str] = None) -> List[TestCase]:
@@ -32,6 +44,7 @@ class TestCaseService:
         # 将headers和body转换为JSON字符串
         headers_str = json.dumps(test_case.headers) if test_case.headers else None
         body_str = json.dumps(test_case.body) if test_case.body else None
+        tags_str = TestCaseService._normalize_tags_to_db(getattr(test_case, "tags", None))
         
         db_test_case = TestCase(
             name=test_case.name,
@@ -40,7 +53,8 @@ class TestCaseService:
             headers=headers_str,
             body=body_str,
             expected_status_code=test_case.expected_status_code,
-            tags=test_case.tags
+            tags=tags_str,
+            group=getattr(test_case, "group", None)
         )
         
         db.add(db_test_case)
@@ -55,13 +69,15 @@ class TestCaseService:
         if not db_test_case:
             return None
         
-        update_data = test_case.model_dump(exclude_unset=True)
+        update_data = test_case.dict(exclude_unset=True)
         
         # 处理headers和body
         if 'headers' in update_data:
             update_data['headers'] = json.dumps(update_data['headers']) if update_data['headers'] else None
         if 'body' in update_data:
             update_data['body'] = json.dumps(update_data['body']) if update_data['body'] else None
+        if 'tags' in update_data:
+            update_data['tags'] = TestCaseService._normalize_tags_to_db(update_data['tags'])
         
         for field, value in update_data.items():
             setattr(db_test_case, field, value)
@@ -89,8 +105,8 @@ class TestCaseService:
         created_cases = []
         
         try:
-            # 写入临时文件到D盘目录
-            temp_dir = os.path.join('D:', 'temp', 'charles-recorder')
+            # 写入临时文件到系统临时目录（Windows/Docker 兼容）
+            temp_dir = os.path.join(tempfile.gettempdir(), 'charles-recorder')
             os.makedirs(temp_dir, exist_ok=True)
             with tempfile.NamedTemporaryFile(delete=False, suffix='.har', dir=temp_dir) as temp_file:
                 temp_file.write(har_content)
@@ -126,7 +142,8 @@ class TestCaseService:
                     headers=headers,
                     body=body,
                     expected_status_code=req_data['status_code'],
-                    tags=None
+                    tags=None,
+                    group=None
                 )
                 
                 created_case = TestCaseService.create_test_case(db, test_case)

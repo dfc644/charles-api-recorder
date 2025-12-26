@@ -1,5 +1,6 @@
-from pydantic import BaseModel, Field
-from typing import Optional, List, Dict
+import json
+from pydantic import BaseModel, Field, validator
+from typing import Optional, List, Dict, Any
 from datetime import datetime
 
 # 测试用例模式
@@ -9,9 +10,47 @@ class TestCaseBase(BaseModel):
     method: str
     url: str
     headers: Optional[Dict[str, str]] = None
-    body: Optional[Dict] = None
+    body: Optional[Any] = None
     expected_status_code: int = 200
-    tags: Optional[str] = None
+    tags: Optional[List[str]] = None
+    group: Optional[str] = None
+
+    @validator("headers", pre=True)
+    def _parse_headers(cls, v):
+        if v is None or isinstance(v, dict):
+            return v
+        if isinstance(v, str):
+            try:
+                parsed = json.loads(v)
+                return parsed if isinstance(parsed, dict) else None
+            except Exception:
+                return None
+        return v
+
+    @validator("body", pre=True)
+    def _parse_body(cls, v):
+        if v is None:
+            return None
+        if isinstance(v, (dict, list)):
+            return v
+        if isinstance(v, str):
+            try:
+                return json.loads(v)
+            except Exception:
+                return v
+        return v
+
+    @validator("tags", pre=True)
+    def _parse_tags(cls, v):
+        if v is None:
+            return None
+        if isinstance(v, list):
+            return [str(x).strip() for x in v if str(x).strip()]
+        if isinstance(v, str):
+            parts = [p.strip() for p in v.split(",")]
+            parts = [p for p in parts if p]
+            return parts or None
+        return [str(v).strip()] if str(v).strip() else None
 
 class TestCaseCreate(TestCaseBase):
     """创建测试用例模式"""
@@ -23,9 +62,10 @@ class TestCaseUpdate(BaseModel):
     method: Optional[str] = None
     url: Optional[str] = None
     headers: Optional[Dict[str, str]] = None
-    body: Optional[Dict] = None
+    body: Optional[Any] = None
     expected_status_code: Optional[int] = None
-    tags: Optional[str] = None
+    tags: Optional[List[str]] = None
+    group: Optional[str] = None
 
 class TestCaseInDB(TestCaseBase):
     """数据库中测试用例模式"""
@@ -34,7 +74,7 @@ class TestCaseInDB(TestCaseBase):
     updated_at: Optional[datetime] = None
     
     class Config:
-        from_attributes = True
+        orm_mode = True
 
 class TestCaseResponse(TestCaseInDB):
     """测试用例响应模式"""
@@ -75,7 +115,7 @@ class ExecutionHistoryInDB(ExecutionHistoryBase):
     created_at: datetime
     
     class Config:
-        from_attributes = True
+        orm_mode = True
 
 class ExecutionHistoryResponse(ExecutionHistoryInDB):
     """执行历史响应模式"""
@@ -89,7 +129,20 @@ class ExecutionResultBase(BaseModel):
     expected_status_code: Optional[int] = None
     execution_time: Optional[int] = None
     error_message: Optional[str] = None
-    response_body: Optional[Dict] = None
+    response_body: Optional[Any] = None
+
+    @validator("response_body", pre=True)
+    def _parse_response_body(cls, v):
+        if v is None:
+            return None
+        if isinstance(v, (dict, list)):
+            return v
+        if isinstance(v, str):
+            try:
+                return json.loads(v)
+            except Exception:
+                return v
+        return v
 
 class ExecutionResultCreate(ExecutionResultBase):
     """创建执行结果模式"""
@@ -103,7 +156,7 @@ class ExecutionResultInDB(ExecutionResultBase):
     created_at: datetime
     
     class Config:
-        from_attributes = True
+        orm_mode = True
 
 class ExecutionResultResponse(ExecutionResultInDB):
     """执行结果响应模式"""

@@ -8,6 +8,15 @@ from datetime import datetime
 
 class TestExecutionService:
     """测试执行服务"""
+
+    _session: Optional[requests.Session] = None
+
+    @staticmethod
+    def _get_session() -> requests.Session:
+        # 复用连接，提升批量执行性能
+        if TestExecutionService._session is None:
+            TestExecutionService._session = requests.Session()
+        return TestExecutionService._session
     
     @staticmethod
     def execute_test_case(test_case: TestCase) -> Dict:
@@ -42,7 +51,8 @@ class TestExecutionService:
         
         try:
             # 发送请求
-            response = requests.request(**request_kwargs)
+            session = TestExecutionService._get_session()
+            response = session.request(**request_kwargs)
             
             # 记录结果
             result['actual_status_code'] = response.status_code

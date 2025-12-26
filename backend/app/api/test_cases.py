@@ -12,7 +12,7 @@ router = APIRouter(
     tags=["test-cases"]
 )
 
-@router.get("/", response_model=List[TestCaseResponse])
+@router.get("", response_model=List[TestCaseResponse])
 def get_test_cases(
     skip: int = Query(0, ge=0),
     limit: int = Query(100, ge=1, le=1000),
@@ -34,7 +34,7 @@ def get_test_case(
         raise HTTPException(status_code=404, detail="测试用例不存在")
     return test_case
 
-@router.post("/", response_model=TestCaseResponse)
+@router.post("", response_model=TestCaseResponse)
 def create_test_case(
     test_case: TestCaseCreate,
     db: Session = Depends(get_db)

@@ -412,7 +412,7 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue'
 import { Check, Close, Right, List, Document, WarningFilled, CircleCheck, CircleClose, CirclePlus, Timer } from '@element-plus/icons-vue'
-import axios from 'axios'
+import api from '../api/client'
 import { ElMessage } from 'element-plus'
 
 // 状态
@@ -465,7 +465,7 @@ const getStatusTagType = (status) => {
 const fetchTestCases = async () => {
   loading.value = true
   try {
-    const response = await axios.get('/api/test-cases')
+    const response = await api.get('/api/test-cases')
     // 按创建时间倒序排序，新创建的用例显示在前面
     const sortedCases = response.data.sort((a, b) => {
       const dateA = new Date(a.created_at)
@@ -474,8 +474,7 @@ const fetchTestCases = async () => {
     })
     testCases.value = sortedCases
   } catch (error) {
-    console.error('获取测试用例失败:', error)
-    ElMessage.error('获取测试用例失败')
+    ElMessage.error(error.userMessage || '获取测试用例失败')
   } finally {
     loading.value = false
   }
@@ -512,7 +511,7 @@ const handleExecute = async () => {
     const testCaseIds = selectedCases.value.map(caseItem => caseItem.id)
     
     // 发送执行请求
-    const response = await axios.post('/api/execution/execute', {
+    const response = await api.post('/api/execution/execute', {
       test_case_ids: testCaseIds,
       name: executionForm.value.name,
       description: executionForm.value.description
@@ -522,16 +521,15 @@ const handleExecute = async () => {
     executionResult.value = response.data
     
     // 获取执行详情
-    const resultsResponse = await axios.get(`/api/execution/histories/${executionResult.value.id}/results`)
+    const resultsResponse = await api.get(`/api/execution/histories/${executionResult.value.id}/results`)
     executionResults.value = resultsResponse.data
     
     // 显示结果
     resultVisible.value = true
     ElMessage.success('测试执行完成')
   } catch (error) {
-    console.error('执行测试失败:', error)
     // 更友好的错误提示
-    const errorMsg = error.response?.data?.message || error.message || '测试执行失败，请检查网络连接和测试用例配置后重试'
+    const errorMsg = error.userMessage || '测试执行失败，请检查网络连接和测试用例配置后重试'
     ElMessage.error(`执行测试失败: ${errorMsg}`)
   } finally {
     executing.value = false

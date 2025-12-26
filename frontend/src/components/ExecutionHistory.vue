@@ -244,7 +244,7 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue'
 import { View, Download, Delete, CircleCheck } from '@element-plus/icons-vue'
-import axios from 'axios'
+import api from '../api/client'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
 // 状态
@@ -290,11 +290,10 @@ const getStatusTagType = (status) => {
 const fetchExecutionHistories = async () => {
   loading.value = true
   try {
-    const response = await axios.get('/api/execution/histories')
+    const response = await api.get('/api/execution/histories')
     executionHistories.value = response.data
   } catch (error) {
-    console.error('获取执行历史失败:', error)
-    ElMessage.error('获取执行历史失败')
+    ElMessage.error(error.userMessage || '获取执行历史失败')
   } finally {
     loading.value = false
   }
@@ -304,11 +303,10 @@ const fetchExecutionHistories = async () => {
 const fetchExecutionResults = async (historyId) => {
   loadingResults.value = true
   try {
-    const response = await axios.get(`/api/execution/histories/${historyId}/results`)
+    const response = await api.get(`/api/execution/histories/${historyId}/results`)
     executionResults.value = response.data
   } catch (error) {
-    console.error('获取执行结果失败:', error)
-    ElMessage.error('获取执行结果失败')
+    ElMessage.error(error.userMessage || '获取执行结果失败')
   } finally {
     loadingResults.value = false
   }

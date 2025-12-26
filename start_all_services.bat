@@ -15,7 +15,7 @@ if not exist "venv" (
     exit /b 1
 )
 
-start "Charles Backend" cmd /k "title Charles Backend && venv\Scripts\activate && echo ?? ???????... && python main.py"
+start "Charles Backend" cmd /k "title Charles Backend && venv\Scripts\activate && echo ?? ???????... && uvicorn main:app --host 127.0.0.1 --port 8000"
 
 echo ? ??????...
 timeout /t 5
@@ -42,11 +42,11 @@ timeout /t 8
 echo.
 echo 3?? ?????...
 timeout /t 2
-start http://localhost:3000
+start http://localhost:5173
 
 echo.
 echo ? ????????
-echo ?? ????: http://localhost:3000
+echo ?? ????: http://localhost:5173
 echo ?? ????: http://localhost:8000
 echo ?? API??: http://localhost:8000/docs
 echo.

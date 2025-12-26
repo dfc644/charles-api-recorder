@@ -1,5 +1,5 @@
 from pydantic import BaseSettings
-from typing import Optional, List
+from typing import List
 
 class Settings(BaseSettings):
     """应用配置"""
@@ -17,7 +17,9 @@ class Settings(BaseSettings):
         "http://localhost:3000",
         "http://127.0.0.1:3000",
         "http://localhost:5173",
-        "http://127.0.0.1:5173"
+        "http://127.0.0.1:5173",
+        "http://localhost:5174",
+        "http://127.0.0.1:5174"
     ]
     
     class Config:

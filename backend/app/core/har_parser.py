@@ -87,7 +87,7 @@ class HarParser:
                 cookies.append(value)
             else:
                 # 清理非法字符
-                clean_name = re.sub(r'[^w\-]', '_', name)
+                clean_name = re.sub(r'[^\w\-]', '_', name)
                 clean_headers[clean_name] = value
         
         # 合并Cookie

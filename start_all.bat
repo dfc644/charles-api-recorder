@@ -6,7 +6,7 @@ echo ===============================================
 echo.
 echo 正在启动后端服务...
 echo -----------------------------------------------
-start "Backend Server" cmd /k "cd backend && python main.py"
+start "Backend Server" cmd /k "cd backend && call venv\\Scripts\\activate.bat && uvicorn main:app --host 127.0.0.1 --port 8000"
 
 rem 等待后端服务启动
 timeout /t 3 /nobreak >nul

@@ -25,5 +25,5 @@ EXPOSE 8000
 # 设置环境变量
 ENV PYTHONUNBUFFERED=1
 
-# 启动命令
-CMD ["python", "main.py"]
+# 启动命令（生产建议直接用 uvicorn）
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]

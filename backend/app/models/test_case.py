@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Text, DateTime, ForeignKey, Boolean
+from sqlalchemy import Column, Integer, String, Text, DateTime, ForeignKey
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from app.core.database import Base
@@ -15,6 +15,7 @@ class TestCase(Base):
     body = Column(Text, nullable=True)  # JSON或文本格式存储
     expected_status_code = Column(Integer, default=200)
     tags = Column(String(255), nullable=True)  # 逗号分隔的标签
+    group = Column(String(255), nullable=True)  # 分组（前端 UI 对齐）
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
     

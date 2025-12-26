@@ -103,7 +103,7 @@
 <script setup>
 import { ref } from 'vue'
 import { Upload, CircleCheck, RefreshRight, List, ArrowRight, Plus, Document, Delete } from '@element-plus/icons-vue'
-import axios from 'axios'
+import api from '../api/client'
 import { ElMessage } from 'element-plus'
 
 const fileList = ref([])
@@ -188,7 +188,7 @@ const handleUpload = async () => {
     formData.append('file', fileList.value[0].raw)
     formData.append('config', '{}')
     
-    const response = await axios.post('/api/har/process', formData, {
+    const response = await api.post('/api/har/process', formData, {
       headers: {
         'Content-Type': 'multipart/form-data'
       }
@@ -215,9 +215,8 @@ const handleUpload = async () => {
     }
   } catch (error) {
     progressStatus.value = 'exception'
-    console.error('上传失败:', error)
     // 更友好的错误提示
-    const errorMsg = error.response?.data?.message || error.message || '上传失败，请检查网络连接后重试'
+    const errorMsg = error.userMessage || '上传失败，请检查网络连接后重试'
     ElMessage.error(`上传失败: ${errorMsg}`)
   } finally {
     uploading.value = false

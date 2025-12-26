@@ -38,7 +38,7 @@ Charles API Recorder 是一个基于 Vue 3 和 Flask 开发的 API 测试工具�
 - Axios 网络请求
 
 ### 后端
-- Flask 2.3.3
+- FastAPI
 - SQLite 数据库
 - SQLAlchemy ORM
 
@@ -58,10 +58,11 @@ pip install -r requirements.txt
 
 #### 启动后端服务
 ```bash
-python main.py
+uvicorn main:app --host 127.0.0.1 --port 8000
 ```
 
 后端服务将运行在 `http://127.0.0.1:8000`
+API 文档地址：`http://127.0.0.1:8000/docs`
 
 ### 2. 前端运行
 
@@ -181,7 +182,7 @@ npm run dev
 
 ```bash
 cd backend
-python main.py
+uvicorn main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
 ## 许可证

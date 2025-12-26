@@ -412,7 +412,7 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue'
 import { Search, Delete, View, More, ArrowDown, CopyDocument } from '@element-plus/icons-vue'
-import axios from 'axios'
+import api from '../api/client'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
 // 状态
@@ -535,23 +535,32 @@ const getMethodTagType = (method) => {
   return methodTypes[method] || 'default'
 }
 
-// 格式化JSON
-const formatJson = (jsonStr) => {
-  try {
-    const obj = JSON.parse(jsonStr)
-    return JSON.stringify(obj, null, 2)
-  } catch (e) {
-    return jsonStr
+// 格式化JSON（兼容后端返回对象/字符串）
+const formatJson = (value) => {
+  if (value === null || value === undefined) return ''
+  if (typeof value === 'object') {
+    try {
+      return JSON.stringify(value, null, 2)
+    } catch (e) {
+      return String(value)
+    }
   }
+  if (typeof value === 'string') {
+    try {
+      const obj = JSON.parse(value)
+      return JSON.stringify(obj, null, 2)
+    } catch (e) {
+      return value
+    }
+  }
+  return String(value)
 }
 
 // 获取测试用例列表
 const fetchTestCases = async () => {
-  console.log('开始获取测试用例')
   loading.value = true
   try {
-    const response = await axios.get('/api/test-cases')
-    console.log('获取测试用例成功:', response.data)
+    const response = await api.get('/api/test-cases')
     // 按创建时间倒序排序，新创建的用例显示在前面
     const sortedCases = response.data.sort((a, b) => {
       const dateA = new Date(a.created_at)
@@ -561,12 +570,9 @@ const fetchTestCases = async () => {
     testCases.value = sortedCases
     filteredTestCases.value = [...testCases.value]
   } catch (error) {
-    console.error('获取测试用例失败:', error)
-    console.error('错误详情:', error.response || error.message || error)
-    ElMessage.error('获取测试用例失败')
+    ElMessage.error(error.userMessage || '获取测试用例失败')
   } finally {
     loading.value = false
-    console.log('获取测试用例完成，loading:', loading.value)
   }
 }
 
@@ -679,13 +685,12 @@ const handleDelete = async (caseId) => {
       }
     )
     
-    await axios.delete('/api/test-cases/' + caseId)
+    await api.delete('/api/test-cases/' + caseId)
     ElMessage.success('删除成功')
     fetchTestCases() // 重新获取列表
   } catch (error) {
     if (error !== 'cancel') {
-      console.error('删除失败:', error)
-      ElMessage.error('删除失败')
+      ElMessage.error(error.userMessage || '删除失败')
     }
   }
 }
@@ -709,7 +714,7 @@ const handleDeleteSelected = async () => {
     
     // 逐个删除（可以优化为批量API）
     for (const caseItem of selectedCases.value) {
-      await axios.delete('/api/test-cases/' + caseItem.id)
+      await api.delete('/api/test-cases/' + caseItem.id)
     }
     
     ElMessage.success('批量删除成功')
@@ -789,7 +794,7 @@ const handleSaveEdit = async () => {
     }
     
     // 发送更新请求
-    const response = await axios.put('/api/test-cases/' + editForm.value.id, {
+    const response = await api.put('/api/test-cases/' + editForm.value.id, {
       name: editForm.value.name,
       method: editForm.value.method,
       url: editForm.value.url,
@@ -811,9 +816,8 @@ const handleSaveEdit = async () => {
     // 更新选中的测试用例
     selectedTestCase.value = response.data
   } catch (error) {
-    console.error('更新测试用例失败:', error)
     if (error !== 'cancel') {
-      ElMessage.error('更新测试用例失败')
+      ElMessage.error(error.userMessage || '更新测试用例失败')
     }
   } finally {
     saving.value = false
